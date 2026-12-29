@@ -402,11 +402,14 @@ sudo /workspaces/safer-codespace/.devcontainer/init-firewall.sh
 
 **Solution:** The firewall allowlists IPs from a one-time DNS snapshot, but CDN-fronted sites rotate their A-records, so the live IP can drift out of the allowlist. Re-run `init-firewall.sh` to refresh the snapshot; the doc-site allowlist (Group 2) is best-effort by design. `learn.microsoft.com` was removed as the worst offender; rationale and how to re-add it in [issue #27](https://github.com/nicomarr/safer-codespace/issues/27).
 
-**For temporary debugging:** Disable the firewall (resets on container restart):
+**For temporary debugging:** Disable the firewall. Set the default policies to ACCEPT before flushing: a flush alone removes the ACCEPT rules but keeps the DROP policies, which blocks all traffic, loopback included.
 ```bash
+sudo iptables -P INPUT ACCEPT
+sudo iptables -P FORWARD ACCEPT
+sudo iptables -P OUTPUT ACCEPT
 sudo iptables -F
-sudo iptables -X
 ```
+IPv6 stays locked down. On local Docker the firewall is re-applied on the next container start.
 
 ### Claude Code Issues
 
