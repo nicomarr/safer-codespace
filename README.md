@@ -307,14 +307,14 @@ bash tests/codespace/verify-firewall.sh
 Runs positive controls (HTTPS, TCP/22, DNS to allowlisted destinations should succeed) and negative controls (the same to non-allowlisted destinations should be blocked). Exits 0 only if all checks pass. CI cannot exercise this: `init-firewall.sh` skips itself when `CI=true` because `devcontainers/ci@v0.2`'s nested-docker context does not support iptables properly. After modifying `init-firewall.sh`, open a fresh Codespace on the PR branch, run the script, and paste the output into the PR description as evidence.
 
 **Add new domains:**
-Edit `.devcontainer/init-firewall.sh` and add to the domain list around line 67:
+Edit `.devcontainer/init-firewall.sh` and add the host to the `OPTIONAL_DOMAINS` array, then re-run the script or rebuild the container:
 ```bash
-for domain in \
-    "registry.npmjs.org" \
-    "api.anthropic.com" \
-    "your-new-domain.com" \
-    # ... rest of domains
+OPTIONAL_DOMAINS=(
+    # ... existing entries
+    "your-new-domain.com"
+)
 ```
+List the exact host that serves the content: an apex name and its `www.` host are different DNS names and can resolve to different addresses. If `cli-tools/url_to_markdown.py` should fetch from the new site, add it to `ALLOWED_DOMAINS` in that script as well; the two lists must stay in sync.
 
 **Limitations:** The firewall blocks destinations, not request contents. Four gaps worth naming up front:
 
@@ -402,11 +402,14 @@ sudo /workspaces/safer-codespace/.devcontainer/init-firewall.sh
 
 **Solution:** The firewall allowlists IPs from a one-time DNS snapshot, but CDN-fronted sites rotate their A-records, so the live IP can drift out of the allowlist. Re-run `init-firewall.sh` to refresh the snapshot; the doc-site allowlist (Group 2) is best-effort by design. `learn.microsoft.com` was removed as the worst offender; rationale and how to re-add it in [issue #27](https://github.com/nicomarr/safer-codespace/issues/27).
 
-**For temporary debugging:** Disable the firewall (resets on container restart):
+**For temporary debugging:** Disable the firewall. Set the default policies to ACCEPT before flushing: a flush alone removes the ACCEPT rules but keeps the DROP policies, which blocks all traffic, loopback included.
 ```bash
+sudo iptables -P INPUT ACCEPT
+sudo iptables -P FORWARD ACCEPT
+sudo iptables -P OUTPUT ACCEPT
 sudo iptables -F
-sudo iptables -X
 ```
+IPv6 stays locked down. On local Docker the firewall is re-applied on the next container start.
 
 ### Claude Code Issues
 
