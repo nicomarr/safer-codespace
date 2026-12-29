@@ -307,14 +307,14 @@ bash tests/codespace/verify-firewall.sh
 Runs positive controls (HTTPS, TCP/22, DNS to allowlisted destinations should succeed) and negative controls (the same to non-allowlisted destinations should be blocked). Exits 0 only if all checks pass. CI cannot exercise this: `init-firewall.sh` skips itself when `CI=true` because `devcontainers/ci@v0.2`'s nested-docker context does not support iptables properly. After modifying `init-firewall.sh`, open a fresh Codespace on the PR branch, run the script, and paste the output into the PR description as evidence.
 
 **Add new domains:**
-Edit `.devcontainer/init-firewall.sh` and add to the domain list around line 67:
+Edit `.devcontainer/init-firewall.sh` and add the host to the `OPTIONAL_DOMAINS` array, then re-run the script or rebuild the container:
 ```bash
-for domain in \
-    "registry.npmjs.org" \
-    "api.anthropic.com" \
-    "your-new-domain.com" \
-    # ... rest of domains
+OPTIONAL_DOMAINS=(
+    # ... existing entries
+    "your-new-domain.com"
+)
 ```
+List the exact host that serves the content: an apex name and its `www.` host are different DNS names and can resolve to different addresses. If `cli-tools/url_to_markdown.py` should fetch from the new site, add it to `ALLOWED_DOMAINS` in that script as well; the two lists must stay in sync.
 
 **Limitations:** The firewall blocks destinations, not request contents. Four gaps worth naming up front:
 
